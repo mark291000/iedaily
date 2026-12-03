@@ -3181,12 +3181,6 @@ function setupInlineRequiredValidation(){
             if(start&&actual&&actual.value&&actual.value<start) actual.value='';
         }
 
-        async function getSupabaseAuthContext(){
-            try{
-                const {data}=await supabaseClient.auth.getSession();
-                return data?.session || null;
-            }catch(_){ return null; }
-        }
 
         async function findTaskRecordId(task){
             const id=Number(task?.id);
