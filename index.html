@@ -9492,7 +9492,7 @@ function setupInlineRequiredValidation(){
                     <td class="py-2.5 px-4 text-center font-semibold text-slate-400">${index+1}</td>
                     <td class="py-2.5 px-4 font-bold text-slate-800">${escapeHtml(item.category||'')}</td>
                     <td class="py-2.5 px-4 text-slate-700">${escapeHtml(item.task||'')}</td>
-                    <td class="py-2.5 px-2 text-center"><select onchange="updateCapacityField(${item.id},'scope',this.value)" class="w-full max-w-[190px] px-2 py-1 bg-white border border-slate-300 rounded text-[11px]">${`<option value="">-- Select Scope --</option>`+CAPACITY_SCOPES.map(x=>`<option value="${escapeHtml(x)}" ${x===scope?'selected':''}>${escapeHtml(x)}</option>`).join('')}</select></td>
+                    <td class="py-2.5 px-2 text-center"><select onchange="updateCapacityField(${item.id},'scope',this.value)" class="w-full max-w-[190px] px-2 py-1 bg-white border border-slate-300 rounded text-[11px]">${`<option value="">-- Select Scope --</option>`+CAPACITY_SCOPES.map(x=>`<option value="${escapeHtml(x)}" ${x===scope?'selected':''}>${escapeHtml(x)}</option>`).join('') }</select></td>
                     <td class="py-2.5 px-2 text-center text-[11px] font-semibold text-slate-600">${escapeHtml(item.team||"—")}</td>
                     <td class="py-2.5 px-2 text-center">
                         <button type="button" onclick="openCapacityCategoryModal(${item.id})" class="text-slate-400 hover:text-indigo-600 mr-2" title="Edit"><i class="fa-solid fa-pen-to-square"></i></button>
@@ -9840,18 +9840,10 @@ function setupInlineRequiredValidation(){
             const rawSelected=state?.[key];
             const selected=rawSelected instanceof Set ? rawSelected : new Set(Array.isArray(rawSelected)?rawSelected:(rawSelected==null||rawSelected===''?[]:[String(rawSelected)]));
             const values=(isGantt?getGanttFilterUniverse(key):getBomFilterUniverse(key)) || [];
-            const now=new Date();
-            const currentMonth=String(now.getMonth()+1);
-            const currentWeek=String(getIsoWeekNumber(formatDateLocal(now)));
-            const optionLabel=v=>{
-                const value=String(v);
-                return ((key==='Month' && value===currentMonth) || (key==='Week' && value===currentWeek))
-                    ? `${value} (Current)` : value;
-            };
             menu.innerHTML=`<input type="search" placeholder="Search ${key}..." oninput="filterBomOptionSearch(this)">${values.map(v=>`
-                <label class="bom-multi-option" data-label="${optionLabel(v).toLowerCase()}">
+                <label class="bom-multi-option" data-label="${String(v).toLowerCase()}">
                     <input type="checkbox" value="${escapeHtml(String(v))}" ${selected.has(String(v))?'checked':''} onchange="changeBomTopFilter('${key}', this)">
-                    <span>${escapeHtml(optionLabel(v))}</span>
+                    <span>${escapeHtml(String(v))}</span>
                 </label>`).join('')}
                 <div class="flex gap-1 pt-2 border-t mt-1">
                     <button type="button" class="text-[10px] px-2 py-1 bg-slate-100 rounded" onclick="selectAllBomFilter('${key}',true)">All</button>
@@ -9860,47 +9852,23 @@ function setupInlineRequiredValidation(){
         }
         function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
         function toggleBomFilter(btn){
-            const bar=btn.parentElement;
-            const menu=bar.querySelector('.bom-multi-menu');
-            const wasHidden=menu.classList.contains('hidden');
-            document.querySelectorAll('.bom-multi-menu').forEach(m=>m.classList.add('hidden'));
-            if(!wasHidden) return;
-
-            bomFilterBarOptions(bar,bar.dataset.filterKey);
-            menu.classList.remove('hidden');
-
-            // Move the popup to <body> while it is open. This prevents positioned /
-            // transformed filter containers from changing the coordinate system.
-            if(!menu.__bomHome){
-                menu.__bomHome=bar;
-                menu.__bomNext=menu.nextSibling;
+            const menu=btn.parentElement.querySelector('.bom-multi-menu');
+            document.querySelectorAll('.bom-multi-menu').forEach(m=>{if(m!==menu)m.classList.add('hidden')});
+            menu.classList.toggle('hidden');
+            if(!menu.classList.contains('hidden')){
+                bomFilterBarOptions(btn.parentElement,btn.parentElement.dataset.filterKey);
+                const rect = btn.getBoundingClientRect();
+                const menuWidth = 240;
+                const menuHeight = Math.min(menu.scrollHeight || 280, 280);
+                let left = rect.left;
+                let top = rect.bottom + 4;
+                if(left + menuWidth > window.innerWidth - 8) left = Math.max(8, window.innerWidth - menuWidth - 8);
+                if(top + menuHeight > window.innerHeight - 8) top = Math.max(8, rect.top - menuHeight - 4);
+                menu.style.left = `${left}px`;
+                menu.style.top = `${top}px`;
+                menu.style.zIndex = '2147483647';
             }
-            document.body.appendChild(menu);
-
-            const placeMenu=()=>{
-                const rect=btn.getBoundingClientRect();
-                const gap=4;
-                const viewportGap=8;
-                const menuWidth=Math.min(240,window.innerWidth-viewportGap*2);
-                menu.style.position='fixed';
-                menu.style.width=menuWidth+'px';
-                menu.style.maxHeight='280px';
-                const menuHeight=Math.min(menu.scrollHeight||280,280);
-                let left=rect.left;
-                let top=rect.bottom+gap;
-                if(left+menuWidth>window.innerWidth-viewportGap) left=window.innerWidth-menuWidth-viewportGap;
-                if(left<viewportGap) left=viewportGap;
-                if(top+menuHeight>window.innerHeight-viewportGap && rect.top-menuHeight-gap>=viewportGap){
-                    top=rect.top-menuHeight-gap;
-                }
-                menu.style.left=Math.round(left)+'px';
-                menu.style.top=Math.round(top)+'px';
-                menu.style.zIndex='2147483647';
-            };
-            placeMenu();
-            requestAnimationFrame(placeMenu);
         }
-
         function filterBomOptionSearch(input){
             const q=input.value.toLowerCase();
             input.parentElement.querySelectorAll('.bom-multi-option').forEach(o=>o.style.display=o.dataset.label.includes(q)?'flex':'none');
@@ -9940,13 +9908,8 @@ function setupInlineRequiredValidation(){
                 const selected=rawSelected instanceof Set ? rawSelected : new Set(Array.isArray(rawSelected)?rawSelected:(rawSelected==null||rawSelected===''?[]:[String(rawSelected)]));
                 const btn=bar.querySelector('.bom-multi-btn');
                 if(!btn)return;
-                const now=new Date();
-                const currentMonth=String(now.getMonth()+1);
-                const currentWeek=String(getIsoWeekNumber(formatDateLocal(now)));
-                const displayValues=Array.from(selected).map(String).map(v=>
-                    ((key==='Month' && v===currentMonth) || (key==='Week' && v===currentWeek)) ? `${v} (Current)` : v
-                );
-                const label=displayValues.length ? `${key}: ${displayValues.join(', ')}` : key;
+                const values=Array.from(selected).map(String);
+                const label=values.length ? `${key}: ${values.join(', ')}` : key;
                 btn.innerHTML=`<span class="truncate max-w-[220px]" title="${escapeHtml(label)}">${escapeHtml(label)}</span><i class="fa-solid fa-chevron-down text-[9px] ml-auto shrink-0"></i>`;
             });
         }
@@ -10498,16 +10461,7 @@ function setupInlineRequiredValidation(){
             });
             XLSX.writeFile(wb,`${tabId.replace('tab-','')}_Export_${new Date().toISOString().slice(0,10)}.xlsx`);
         }
-        document.addEventListener('click',e=>{
-            if(e.target.closest('.bom-multi') || e.target.closest('.bom-multi-menu')) return;
-            document.querySelectorAll('.bom-multi-menu').forEach(m=>{
-                m.classList.add('hidden');
-                if(m.__bomHome && m.parentElement===document.body){
-                    if(m.__bomNext && m.__bomNext.parentNode===m.__bomHome) m.__bomHome.insertBefore(m,m.__bomNext);
-                    else m.__bomHome.appendChild(m);
-                }
-            });
-        });
+        document.addEventListener('click',e=>{if(!e.target.closest('.bom-multi'))document.querySelectorAll('.bom-multi-menu').forEach(m=>m.classList.add('hidden'));});
         document.addEventListener('click',e=>{ if(!e.target.closest('#taskCategorySearch') && !e.target.closest('#taskCategoryLookup') && !e.target.closest('#taskNameSearch') && !e.target.closest('#taskNameLookup') && !e.target.closest('#taskCategoryLookup') && !e.target.closest('#taskNameLookup')) closeTaskLookups(); });
         function exportCapacityData() {
             if (capacityData.length === 0) { showAppNotification("No data to export."); return; }
@@ -10791,11 +10745,6 @@ function setupInlineRequiredValidation(){
             const role = normalizeTaskPersonName(currentUser.role);
             // Admin is allowed to edit/delete every task.
             if (role === 'admin' || role === 'administrator') return true;
-            if (role === 'team admin' && !currentUser.isReadOnly && typeof window.isTeamAdminSession === 'function' && window.isTeamAdminSession()) {
-                const taskTeam = String(task.team || '').trim().toLowerCase();
-                const ownTeam = String(currentUser.team || '').trim().toLowerCase();
-                if (taskTeam && ownTeam && taskTeam === ownTeam) return true;
-            }
             const pics = taskPICs(task).map(normalizeTaskPersonName).filter(Boolean);
             const creator = normalizeTaskPersonName(task.createdBy || task.created_by);
             return !!me && (pics.includes(me) || creator === me);
@@ -11124,8 +11073,6 @@ function setupInlineRequiredValidation(){
             const start=document.getElementById('taskStart')?.value||'';
             const actual=document.getElementById('taskActual');
             if(start&&actual&&actual.value&&actual.value<start) actual.value='';
-        }
-catch(_){ return null; }
         }
 
         async function findTaskRecordId(task){
@@ -12729,20 +12676,14 @@ catch(_){ return null; }
                     const norm=k=>String(k??'').trim().toLowerCase().replace(/[\s_\-\/().:]+/g,'');
                     const aliases={
                         project:['project','projectname','projecttitle','projectlist'],
-                        team:['team','teamname'],
-                        currentStage:['currentstage','stage','projectcurrentstage'],
-                        archivedGoal:['archivedgoal','archivedgoals','projectarchivedgoal','detailedstatus','projectdetailedstatus'],
-                        keyProject:['keyproject','iskeyproject','key'],
-                        scope:['scope','projectscope'],
-                        progress:['progress','percentprogress','%progress'],
                         phase:['phase','phasename'],
                         task:['task','taskname','tasktitle'],
                         owner:['owner','projectowner','pic'],
                         start:['start','startdate','projectstart','taskstart','phasestart'],
-                        plan:['plancompleted','plancompleteddate','plannedcompletion','plannedcompletiondate','duedate','plan','plandate','projectplan','taskplannedcompletion','phaseplan'],
+                        plan:['plannedcompletion','plannedcompletiondate','duedate','plan','plandate','projectplan','taskplannedcompletion','phaseplan'],
                         actual:['actualcompletion','actualcompletiondate','actual','actualdate','projectactual','taskactualcompletion'],
                         gain:['gaindemandweek','gaindemand','taskgaindemandweek'],
-                        saving:['savingifhave','estannualsavingyears','estannualsaving','estsaving','saving','taskestsaving'],
+                        saving:['estannualsavingyears','estannualsaving','estsaving','saving','taskestsaving'],
                         actualSaving:['achievedannualsavingyears','achievedannualsaving','actualsaving','taskactualsaving'],
                         description:['description','projectdescription','projectdetail'],
                         detailedStatus:['detailedstatus','taskdetailedstatus','phasedetailedstatus'],
@@ -12776,12 +12717,6 @@ catch(_){ return null; }
                             if(!currentProject){
                                 currentProject={
                                     id:projectBuilderId('project'),name:projectName,
-                                    team:text(find(r,aliases.team))||String(window.activeTeamView||''),
-                                    scope:text(find(r,aliases.scope))||'Projects',
-                                    currentStage:text(find(r,aliases.currentStage)),
-                                    archivedGoal:text(find(r,aliases.archivedGoal)),
-                                    keyProject:!(/^(no|false|0|off)$/i.test(text(find(r,aliases.keyProject)))),
-                                    progress:Math.max(0,Math.min(100,Number(text(find(r,aliases.progress)).replace('%',''))||0)),
                                     owner:text(find(r,aliases.owner)),
                                     owners:text(find(r,aliases.owner)).split(',').map(x=>x.trim()).filter(Boolean),
                                     startDate:cleanDateStr(find(r,aliases.start)),
@@ -12801,12 +12736,6 @@ catch(_){ return null; }
                             }else{
                                 // Fill missing project-level values from any repeated project row.
                                 if(!currentProject.owner)currentProject.owner=text(find(r,aliases.owner));
-                                if(!currentProject.currentStage)currentProject.currentStage=text(find(r,aliases.currentStage));
-                                if(!currentProject.archivedGoal)currentProject.archivedGoal=text(find(r,aliases.archivedGoal));
-                                if(!currentProject.detailedStatus)currentProject.detailedStatus=currentProject.archivedGoal;
-                                if(text(find(r,aliases.keyProject))!=='')currentProject.keyProject=!(/^(no|false|0|off)$/i.test(text(find(r,aliases.keyProject))));
-                                if(text(find(r,aliases.team)))currentProject.team=text(find(r,aliases.team));
-                                if(text(find(r,aliases.scope)))currentProject.scope=text(find(r,aliases.scope));
                                 // Description is imported only from the project header row; phase/task rows are ignored.
                                 if(!currentProject.detailedStatus)currentProject.detailedStatus=text(find(r,aliases.detailedStatus));
                                 if(!currentProject.startDate)currentProject.startDate=cleanDateStr(find(r,aliases.start));
