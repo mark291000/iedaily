@@ -6883,3 +6883,4 @@ function setCalendarView(view) {
             return clone;
         }
     
+

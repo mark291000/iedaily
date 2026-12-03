@@ -1,3 +1,4 @@
+(window.__appFiles=window.__appFiles||{})['20-multiTeamRolesV1']='1.5.0';
 /* =====================================================================
    MULTI-TEAM ROLES V1
    - public.users            : 1 row per person (name, password, status).
@@ -98,7 +99,8 @@ window.mtrApplySessionTeam=applySessionTeam;
 
 /* scope arrays to the active team; users = everybody who has access to that team */
 window.applyTeamScopeToState=function(){
-  const base=(Array.isArray(users)?users:[]).map(u=>({...u}));
+  const csv=(typeof window.getHardcodedCsvUsers==='function')?window.getHardcodedCsvUsers():[];
+  const base=(csv.length?csv:(Array.isArray(users)?users:[])).map(u=>({...u}));
   MT.all=base;
   const seen=new Set();
   base.forEach(u=>{if(u.role!=='Admin'&&u.team)seen.add(String(u.team).trim());});
