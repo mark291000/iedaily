@@ -9,8 +9,8 @@
 8,Kitsune,1808,Member,BOM C&S,Active,TRUE
 9,Snow,abc,Member,BOM C&S,Active,TRUE
 10,Venti,1111,Member,BOM C&S,Active,TRUE
-11,Lina,2003,Admin,,Active,TRUE
-12,Tessa,1212,Admin,,Active,TRUE
+11,Lina,2003,Admin,NPI,Active,TRUE
+12,Tessa,1212,Admin,NPI,Active,TRUE
 13,Kelvin,555,Team Admin,R&D,Active,TRUE
 14,Roy,8282,Member,R&D,Active,TRUE
 15,Dennis,4545,Member,R&D,Active,TRUE
