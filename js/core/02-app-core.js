@@ -1,4 +1,4 @@
-(window.__appFiles=window.__appFiles||{})['02-app-core']='1.4.1';
+(window.__appFiles=window.__appFiles||{})['02-app-core']='1.5.0';
         const SUPABASE_URL = window.APP_CONFIG.SUPABASE_URL;
         const SUPABASE_PUBLISHABLE_KEY = window.APP_CONFIG.SUPABASE_PUBLISHABLE_KEY;
         let supabaseClient = null;
@@ -3180,7 +3180,6 @@ function setupInlineRequiredValidation(){
             const actual=document.getElementById('taskActual');
             if(start&&actual&&actual.value&&actual.value<start) actual.value='';
         }
-
 
         async function findTaskRecordId(task){
             const id=Number(task?.id);

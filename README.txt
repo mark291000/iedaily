@@ -1,13 +1,10 @@
-HARDCODED CSV AUTH REPLACEMENT
+APP V1.5.0 OVERWRITE PATCH
 
-Replace files using the exact paths in this ZIP.
+Copy the contents of this ZIP into the repository root and allow overwrite.
+Required exact paths:
+- js/core/02-app-core.js
+- js/modules/45-hardcodedUsersV1.js
 
-Main changes:
-- Login account, password, Team, Role, status and report visibility come from data/users_rows.csv.
-- No Supabase Auth/session lookup is used.
-- Supabase remains only as the application data database for tasks, projects, capacity and time off.
-- App Admin can switch all teams. Team Admin can edit the assigned CSV team and view other teams read-only.
-
-Important:
-- Serve through HTTP/HTTPS (GitHub Pages is supported). Opening index.html directly with file:// may block CSV fetch.
-- To change access, edit data/users_rows.csv and redeploy.
+Both files register version 1.5.0 in window.__appFiles.
+The hardcoded login module reads accounts, passwords, Team, Role and permissions from data/users_rows.csv.
+Keep your current data/users_rows.csv on the server. It must include a password column.
