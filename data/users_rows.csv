@@ -1,0 +1,112 @@
+﻿id,name,password,role,team,status,show_in_reports
+1,Anny,417,Admin,BOM C&S,Active,FALSE
+2,Muriel,7777,Member,BOM C&S,Active,TRUE
+3,Tonya,6868,Team Admin,BOM C&S,Active,TRUE
+4,Mark,2910,Admin,BOM C&S,Active,TRUE
+5,Rita,123456,Admin,BOM C&S,Active,TRUE
+6,Mia,6789,Member,BOM C&S,Active,TRUE
+7,Windy,3979,Member,BOM C&S,Active,TRUE
+8,Kitsune,1808,Member,BOM C&S,Active,TRUE
+9,Snow,abc,Member,BOM C&S,Active,TRUE
+10,Venti,1111,Member,BOM C&S,Active,TRUE
+11,Lina,2003,Admin,,Active,TRUE
+12,Tessa,1212,Admin,,Active,TRUE
+13,Kelvin,555,Team Admin,R&D,Active,TRUE
+14,Roy,8282,Member,R&D,Active,TRUE
+15,Dennis,4545,Member,R&D,Active,TRUE
+16,Jimmy,157,Member,R&D,Active,TRUE
+17,Aren,8835,Member,R&D,Active,TRUE
+18,Desi,2411,Team Admin,R&D,Active,TRUE
+19,Lily,8380,Member,R&D,Active,TRUE
+20,Mira,1710,Member,R&D,Active,TRUE
+21,Ray,3180,Member,R&D,Active,TRUE
+22,Edsel,3510,Member,R&D,Active,TRUE
+23,Leon,2082,Member,R&D,Active,TRUE
+24,Liora,448,Member,R&D,Active,TRUE
+25,Lucas,5816,Team Admin,Packing,Active,TRUE
+26,Elly,8723,Member,Packing,Active,TRUE
+27,Vincent,4141,Member,Packing,Active,TRUE
+28,Ryan,4394,Member,Packing,Active,TRUE
+29,Tinh,1302,Member,Packing,Active,TRUE
+30,Cody,8837,Member,Packing,Active,TRUE
+31,Steven,7051,Member,Packing,Active,TRUE
+32,Bonnie,6141,Member,BOM UPH,Active,TRUE
+33,Lyla,55,Member,BOM UPH,Active,TRUE
+34,Anna,5100,Member,BOM UPH,Active,TRUE
+35,Thiago,5669,Member,BOM UPH,Active,TRUE
+36,Lien,1520,Member,BOM UPH,Active,TRUE
+37,Suzy,9080,Member,BOM UPH,Active,TRUE
+38,Amie,5323,Member,BOM UPH,Active,TRUE
+39,Jessie,517,Member,BOM UPH,Active,TRUE
+40,Mila,525,Member,BOM UPH,Active,TRUE
+41,Tracy,3961,Member,BOM UPH,Active,TRUE
+42,Roxy,5794,Team Admin,BOM UPH,Active,TRUE
+43,Jenny,1337,Team Admin,Pattern,Active,TRUE
+44,Tony,2319,Team Admin,Pattern,Active,TRUE
+45,Nhan,8671,Member,Pattern,Active,TRUE
+46,Eddomi,8390,Member,Pattern,Active,TRUE
+47,Cecilia,3995,Member,Pattern,Active,TRUE
+48,Seven,6346,Member,Pattern,Active,TRUE
+49,Moon,3011,Member,Pattern,Active,TRUE
+50,Chloe,8247,Member,Pattern,Active,TRUE
+51,Linda,459,Member,Pattern,Active,TRUE
+52,Lucie,9573,Member,Pattern,Active,TRUE
+53,Lanny,7449,Member,Pattern,Active,TRUE
+54,Tyra,892,Member,Cover Drawing,Active,TRUE
+55,Bohn,14,Member,Cover Drawing,Active,TRUE
+56,Liam,9154,Member,Cover Drawing,Active,TRUE
+57,Sky,2466,Member,Cover Drawing,Active,TRUE
+58,Ken,7846,Member,Cover Drawing,Active,TRUE
+59,Lita,231,Member,Cover Drawing,Active,TRUE
+60,Dion,3902,Member,Cover Drawing,Active,TRUE
+61,Tiana,4328,Member,Cover Drawing,Active,TRUE
+62,Gloria,241,Team Admin,Cover Drawing,Active,TRUE
+63,Zane,8326,Member,Cover Drawing,Active,TRUE
+64,Edna,2854,Member,Cover Drawing,Active,TRUE
+65,Lucy,5885,Team Admin,Kit,Active,TRUE
+66,Kevin,7773,Team Admin,PE - Bedding/Component,Active,TRUE
+67,Khoi,1590,Member,PE - Bedding/Component,Active,TRUE
+68,Quy,2141,Member,PE - Bedding/Component,Active,TRUE
+69,Samson,9303,Team Admin,PE,Active,TRUE
+70,Hank,656,Member,PE,Active,TRUE
+71,Bill,7570,Member,PE,Active,TRUE
+72,CK,8915,Member,PE,Active,TRUE
+73,Peter,9808,Member,PE,Active,TRUE
+74,Fannie,6310,Member,PE,Active,TRUE
+75,Kenzo,3421,Member,PE,Active,TRUE
+76,Benny,8249,Member,PE,Active,TRUE
+77,Hannie,7825,Member,PE,Active,TRUE
+78,Lucas,2394,Member,PE,Active,TRUE
+79,Victor,5619,Member,PE,Active,TRUE
+80,William,5013,Member,PE,Active,TRUE
+81,Olic,1218,Member,PE,Active,TRUE
+82,Ian,2825,Member,PE,Active,TRUE
+83,Michael,1440,Member,PE,Active,TRUE
+84,Asher,9304,Member,PE,Active,TRUE
+87,Alyssa,1231,Member,NPI,Active,TRUE
+88,Shay,487,Member,NPI,Active,TRUE
+89,Baron,8273,Team Admin,Innovation,Active,TRUE
+90,Raphael,1605,Member,Innovation,Active,TRUE
+91,Hugh,4349,Member,Innovation,Active,TRUE
+92,Ris,2595,Member,Innovation,Active,TRUE
+93,Jerry,5371,Member,Innovation,Active,TRUE
+94,May,6999,Team Admin,Routing UPH,Active,TRUE
+95,Thanh,5234,Member,Routing UPH,Active,TRUE
+96,Nelly,9776,Member,Routing UPH,Active,TRUE
+97,Emma,6428,Member,Routing UPH,Active,TRUE
+98,Stella,2973,Member,Routing UPH,Active,TRUE
+99,Ivan,1265,Member,Routing UPH,Active,TRUE
+100,Selina,3238,Member,Routing UPH,Active,TRUE
+101,Hardy,5409,Member,CI,Active,TRUE
+102,Jena,4996,Member,Routing UPH,Active,TRUE
+103,Nancy,1526,Team Admin,Routing C&S,Active,TRUE
+104,Dylan,3629,Member,Routing C&S,Active,TRUE
+105,Alida,5419,Member,Routing C&S,Active,TRUE
+106,Kelsey,311,Member,Routing C&S,Active,TRUE
+107,Bella,3971,Member,Routing C&S,Active,TRUE
+108,Jen,4881,Member,Routing C&S,Active,TRUE
+109,Sarah,450,Member,Routing C&S,Active,TRUE
+110,Huan,1442,Member,Routing C&S,Active,TRUE
+111,Philip,9999,Admin,,Active,FALSE
+112,Danny,3423,Member,R&D,Active,TRUE
+113,Dexter,7564,Member,R&D,Active,TRUE
