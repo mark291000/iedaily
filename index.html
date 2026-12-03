@@ -8427,16 +8427,16 @@ function normalizeProjectTasks(tasks,project){
             const syncLoader = document.getElementById('loadingOverlay');
             if (!background && currentUser && syncLoader) syncLoader.classList.remove('opacity-0','pointer-events-none');
             try {
-                const [u,c,t,to,p] = await Promise.all([
-                        fetchAllRows(SUPABASE_TABLES.Users,'id'),
+                const [c,t,to,p] = await Promise.all([
                         fetchAllRows(SUPABASE_TABLES.Capacity,'id'),
                         fetchAllRows(SUPABASE_TABLES.Tasks,'updated_at'),
                         fetchAllRows(SUPABASE_TABLES.TimeOff_OT,'id'),
                         fetchAllRows(SUPABASE_TABLES.Projects,'id')
                     ]);
-                for(const result of [u,c,t,to,p]) if(result.error) throw result.error;
+                for(const result of [c,t,to,p]) if(result.error) throw result.error;
+                const hardcodedUsers=(typeof window.getHardcodedCsvUsers==='function')?window.getHardcodedCsvUsers():(Array.isArray(window.HARDCODED_CSV_USERS)?window.HARDCODED_CSV_USERS:[]);
                 const data={
-                    Users:(u.data||[]).map(mapDbUserToApp),
+                    Users:hardcodedUsers,
                     Capacity:(c.data||[]).map(mapDbCapacityToApp),
                     Tasks:(t.data||[]).map(mapDbTaskToApp),
                     TimeOff_OT:(to.data||[]).map(mapDbTimeoffToApp),
@@ -8989,11 +8989,8 @@ function setupInlineRequiredValidation(){
                     const uName = document.getElementById('loginUsername').value.trim();
                     const pWord = document.getElementById('loginPassword').value.trim();
                     if(!uName || !pWord) throw new Error('Please enter both username and password.');
-                    const queryPromise = fetchAllRows(SUPABASE_TABLES.Users,'id');
-                    const timeoutPromise = new Promise((_,reject)=>setTimeout(()=>reject(new Error('Supabase connection timed out after 10 seconds. Check network/firewall access to the configured Supabase project.')),10000));
-                    const result = await Promise.race([queryPromise, timeoutPromise]);
-                    if(result.error) throw result.error;
-                    users = (result.data || []).map(mapDbUserToApp);
+                    if(typeof window.loadHardcodedCsvUsers==='function') await window.loadHardcodedCsvUsers();
+                    users = (typeof window.getHardcodedCsvUsers==='function') ? window.getHardcodedCsvUsers() : [];
                     const found = users.find(u => String(u.name||'').toLowerCase() === uName.toLowerCase() && String(u.password??'') === pWord && String(u.status||'') === 'Active');
                     if(!found) throw new Error('Invalid username or password.');
                     if(!String(found.team||'').trim()){
