@@ -42,10 +42,15 @@ function mapUser(r){
 }
 async function loadHardcodedCsvUsers(force=false){
   if(csvUsers.length&&!force)return csvUsers;
-  const response=await fetch(CSV_URL,{cache:'no-store'});
-  if(!response.ok)throw new Error('Không thể tải '+CSV_URL+' (HTTP '+response.status+').');
-  csvUsers=parseCSV(await response.text()).map(mapUser);
-  if(!csvUsers.length)throw new Error('CSV không có tài khoản hợp lệ.');
+  let rows=[];
+  if(typeof window.__hcLoadUsersDb==='function'){rows=await window.__hcLoadUsersDb();}
+  else{
+    const response=await fetch(CSV_URL,{cache:'no-store'});
+    if(!response.ok)throw new Error('Không thể tải '+CSV_URL+' (HTTP '+response.status+').');
+    rows=parseCSV(await response.text());
+  }
+  csvUsers=rows.map(r=>mapUser({...r,show_in_reports:String(r.show_in_reports)}));
+  if(!csvUsers.length)throw new Error('Không có tài khoản hợp lệ trong data/users_rows.csv.');
   window.HARDCODED_CSV_USERS=csvUsers.map(u=>({...u,__base:{...u.__base}}));
   return csvUsers;
 }

@@ -1,4 +1,45 @@
 (window.__appFiles=window.__appFiles||{})['02-app-core']='1.5.0';
+(function(){
+if(window.__hcSupabaseShim)return;window.__hcSupabaseShim=true;
+var LOCAL=['users','user_team_roles','teams'];
+var N=function(v){return String(v==null?'':v).trim().toLowerCase().replace(/\s+/g,' ');};
+var csvPromise=null;
+function splitCSV(line){var out=[],v='',q=false;for(var i=0;i<line.length;i++){var c=line[i];if(c==='"'){if(q&&line[i+1]==='"'){v+='"';i++;}else q=!q;}else if(c===','&&!q){out.push(v);v='';}else v+=c;}out.push(v);return out;}
+function role(v){v=N(v);if(v==='admin'||v==='app admin')return 'Admin';if(v==='team admin')return 'Team Admin';if(v==='viewer')return 'Viewer';return 'Member';}
+function bool(v){if(v===undefined||v===null||v==='')return true;if(v===false)return false;return ['false','0','no','n','off'].indexOf(N(v))<0;}
+function legacyRows(){return Array.isArray(window.HARDCODED_USER_ROWS)?window.HARDCODED_USER_ROWS:[];}
+function legacyPw(name){var r=legacyRows().find(function(x){return N(x.member||x.name)===N(name);});return r?String(r.password==null?'':r.password):'';}
+function toDb(r,i){var name=String(r.name||r.member||'').trim();var team=String(r.team||'').trim();var pw=(r.password!==undefined&&String(r.password)!=='')?String(r.password):legacyPw(name);var st=N(r.status)==='inactive'?'Inactive':'Active';var rep=r.show_in_reports!==undefined?r.show_in_reports:r.report;return {id:Number(r.id)||(i+1),name:name,password:pw,role:role(r.role),team:team,status:st,show_in_reports:bool(rep),created_at:'',updated_at:''};}
+function loadCsv(){if(csvPromise)return csvPromise;csvPromise=fetch('data/users_rows.csv',{cache:'no-store'}).then(function(res){if(!res.ok)throw new Error('HTTP '+res.status);return res.text();}).then(function(t){var lines=String(t||'').replace(/^\uFEFF/,'').split(/\r?\n/).filter(function(x){return x.trim();});if(!lines.length)throw new Error('empty');var h=splitCSV(lines[0]).map(function(x){return N(x).replace(/[^a-z0-9_]/g,'');});return lines.slice(1).map(function(l){var a=splitCSV(l),o={};h.forEach(function(k,i){o[k]=a[i]==null?'':a[i];});return o;}).filter(function(o){return String(o.name||o.member||'').trim();}).map(toDb);}).catch(function(e){console.warn('users_rows.csv unavailable, using embedded rows:',e);return legacyRows().map(toDb);});return csvPromise;}
+window.__hcLoadUsersDb=loadCsv;
+function tableRows(table){return loadCsv().then(function(u){if(table==='users')return u.map(function(x){return Object.assign({},x);});if(table==='user_team_roles')return u.filter(function(x){return x.team&&x.role!=='Admin';}).map(function(x,i){return {id:i+1,user_id:x.id,team:x.team,role:x.role,is_primary:true};});var seen={},out=[];u.forEach(function(x){if(x.team&&!seen[N(x.team)]){seen[N(x.team)]=1;out.push({id:out.length+1,code:x.team,name:x.team,created_at:''});}});out.sort(function(a,b){return a.code.localeCompare(b.code);});return out;});}
+function readOnlyError(){return {message:'User/Team/Role are managed in data/users_rows.csv. Edit the CSV and redeploy to GitHub.',code:'HARDCODED_READONLY'};}
+function Builder(table){this.t=table;this.f=[];this.o=[];this.r=null;this.lim=null;this.one=0;this.write=false;this.head=false;this.cnt=null;}
+var P=Builder.prototype;
+P.select=function(c,opt){if(opt&&opt.head)this.head=true;if(opt&&opt.count)this.cnt=opt.count;return this;};
+['insert','update','upsert','delete'].forEach(function(m){P[m]=function(){this.write=true;return this;};});
+P.eq=function(k,v){this.f.push(function(r){return String(r[k])===String(v)||N(r[k])===N(v);});return this;};
+P.neq=function(k,v){this.f.push(function(r){return String(r[k])!==String(v);});return this;};
+P.in=function(k,arr){var s=(arr||[]).map(String);this.f.push(function(r){return s.indexOf(String(r[k]))>=0;});return this;};
+P.ilike=function(k,v){var p=N(v).replace(/%/g,'');this.f.push(function(r){return N(r[k]).indexOf(p)>=0;});return this;};
+P.like=P.ilike;
+P.is=function(k,v){this.f.push(function(r){return v===null?r[k]==null:r[k]===v;});return this;};
+['not','or','filter','match','gt','gte','lt','lte','contains','containedBy','textSearch','returns','abortSignal','throwOnError'].forEach(function(m){P[m]=function(){return this;};});
+P.order=function(k,opt){this.o.push([k,!(opt&&opt.ascending===false)]);return this;};
+P.range=function(a,b){this.r=[a,b];return this;};
+P.limit=function(n){this.lim=n;return this;};
+P.single=function(){this.one=1;return this;};
+P.maybeSingle=function(){this.one=2;return this;};
+P.exec=function(){var self=this;if(self.write)return Promise.resolve({data:null,error:readOnlyError(),status:403});return tableRows(self.t).then(function(rows){rows=rows.filter(function(r){return self.f.every(function(fn){return fn(r);});});var total=rows.length;self.o.slice().reverse().forEach(function(o){rows.sort(function(a,b){var x=a[o[0]],y=b[o[0]];if(x==y)return 0;var c=(typeof x==='number'&&typeof y==='number')?x-y:String(x==null?'':x).localeCompare(String(y==null?'':y));return o[1]?c:-c;});});if(self.r)rows=rows.slice(self.r[0],self.r[1]+1);if(self.lim!=null)rows=rows.slice(0,self.lim);if(self.one){if(!rows.length)return self.one===2?{data:null,error:null}:{data:null,error:{message:'No rows found',code:'PGRST116'}};return {data:rows[0],error:null};}return {data:self.head?null:rows,error:null,count:total,status:200};});};
+P.then=function(a,b){return this.exec().then(a,b);};
+P.catch=function(b){return this.exec().catch(b);};
+P.finally=function(f){return this.exec().finally(f);};
+function wrap(client){if(!client||client.__hcWrapped)return client;var realFrom=client.from.bind(client);return new Proxy(client,{get:function(t,p,r){if(p==='__hcWrapped')return true;if(p==='from')return function(table){return LOCAL.indexOf(String(table))>=0?new Builder(String(table)):realFrom(table);};var v=Reflect.get(t,p,t);return typeof v==='function'?v.bind(t):v;},set:function(t,p,v){t[p]=v;return true;}});}
+window.__hcWrapSupabase=wrap;
+function patchLib(){var lib=window.supabase;if(!lib||typeof lib.createClient!=='function'||lib.createClient.__hc)return false;var orig=lib.createClient.bind(lib);var f=function(){return wrap(orig.apply(null,arguments));};f.__hc=true;try{lib.createClient=f;}catch(e){try{window.supabase=Object.assign({},lib,{createClient:f});}catch(_){}}return true;}
+patchLib();
+})();
+
         const SUPABASE_URL = window.APP_CONFIG.SUPABASE_URL;
         const SUPABASE_PUBLISHABLE_KEY = window.APP_CONFIG.SUPABASE_PUBLISHABLE_KEY;
         let supabaseClient = null;
@@ -26,6 +67,7 @@
                 supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
                     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
                 });
+                if(typeof window.__hcWrapSupabase==='function') supabaseClient = window.__hcWrapSupabase(supabaseClient);
                 supabaseClient.__isRealSupabase = true;
                 window.supabaseDbClient = supabaseClient;
                 supabaseReady = true; supabaseInitError = null;
