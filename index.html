@@ -10779,18 +10779,23 @@ function setupInlineRequiredValidation(){
             return String(v ?? '').replace(/\s+/g,' ').trim().toLowerCase();
         }
         function canEditTask(task) {
-            if (!task || !currentUser) return false;
+            if (!task || !currentUser || currentUser.isReadOnly) return false;
             const me = normalizeTaskPersonName(currentUser.name || currentUser.displayName || currentUser.username);
             const role = normalizeTaskPersonName(currentUser.role);
-            // Admin is allowed to edit/delete every task.
-            if (role === 'admin' || role === 'administrator') return true;
+            if (role === 'admin' || role === 'administrator' || role === 'app admin') return true;
+            if (role === 'team admin') {
+                const myTeam = normalizeTaskPersonName(currentUser.__base?.team || currentUser.team);
+                const taskTeam = normalizeTaskPersonName(task.team || window.activeTeamView || currentUser.team);
+                if (myTeam && taskTeam === myTeam) return true;
+            }
             const pics = taskPICs(task).map(normalizeTaskPersonName).filter(Boolean);
             const creator = normalizeTaskPersonName(task.createdBy || task.created_by);
             return !!me && (pics.includes(me) || creator === me);
         }
+        window.canEditTask = canEditTask;
         function assertCanEditTask(task) {
             if (canEditTask(task)) return true;
-            showAppNotification('You can only edit or delete tasks where PIC is you. Admin can edit all tasks.', 'Permission denied');
+            showAppNotification('Only the PIC, the task creator, the Team Admin of this team, or App Admin can edit or delete this task.', 'Permission denied');
             return false;
         }
 
@@ -14468,7 +14473,7 @@ function setCalendarView(view) {
                 let sD = new Date(t.start);
                 let eD = new Date(t.actual || t.plan);
                 let diffDays = Math.max(1, Math.round((eD - sD) / (1000*60*60*24)) + 1);
-                let shareHours = (Number(t.usageTime) || 0) / diffDays;
+                let shareHours = typeof window.getTaskShareForPIC==='function' ? window.getTaskShareForPIC(t, userName, dateIso) : (Number(t.usageTime) || 0) / diffDays;
                 return { task: t, hours: shareHours };
             });
 
@@ -21159,6 +21164,204 @@ function reflow(){
 window.addEventListener('scroll',reflow,true);
 window.addEventListener('resize',reflow);
 try{updateBomFilterButtons();}catch(_){}
+})();
+(function(){
+'use strict';
+const L=v=>String(v??'').trim().toLowerCase();
+const DAY=86400000;
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+let memo=new Map(),refT=null,refO=null,byPic=null;
+function fresh(){
+  const t=typeof dailyTasks!=='undefined'?dailyTasks:null;
+  const o=typeof timeoffOtList!=='undefined'?timeoffOtList:null;
+  if(t!==refT||o!==refO||memo.size>20000){memo=new Map();byPic=null;refT=t;refO=o;}
+}
+window.__invalidateTaskShare=()=>{memo=new Map();byPic=null;};
+function picIndex(){
+  if(byPic)return byPic;
+  byPic=new Map();
+  (Array.isArray(refT)?refT:[]).forEach(t=>{
+    const s=cleanDateStr(t.start),e=cleanDateStr(t.actual||t.plan);
+    if(!s||!e||s>e)return;
+    const seen=new Set();
+    taskPICs(t).forEach(p=>{const k=L(p);if(!k||seen.has(k))return;seen.add(k);let a=byPic.get(k);if(!a)byPic.set(k,a=[]);a.push({t,s,e});});
+  });
+  return byPic;
+}
+function capOf(pic,d){try{return Math.max(0,Number(getDailyCapacityForPIC(pic,d))||0);}catch(_){return 0;}}
+function shareMap(task,pic){
+  const s=cleanDateStr(task.start),e=cleanDateStr(task.actual||task.plan);
+  if(!s||!e||s>e)return null;
+  const key=(task.id??'')+'|'+s+'|'+e+'|'+(Number(task.usageTime)||0)+'|'+L(pic);
+  if(memo.has(key))return memo.get(key);
+  const days=[];
+  for(let d=new Date(s+'T00:00:00'),end=new Date(e+'T00:00:00');d<=end;d=new Date(d.getTime()+DAY))days.push(iso(d));
+  const caps=days.map(d=>capOf(pic,d));
+  const sum=caps.reduce((a,b)=>a+b,0);
+  const hrs=Number(task.usageTime)||0;
+  const m=new Map();
+  days.forEach((d,i)=>m.set(d,sum>0?hrs*caps[i]/sum:hrs/days.length));
+  memo.set(key,m);
+  return m;
+}
+function taskShare(task,pic,dateIso){fresh();const m=shareMap(task,pic);return m?(m.get(dateIso)||0):0;}
+window.getTaskShareForPIC=taskShare;
+const calc=function(picName,dateIso){
+  fresh();
+  let total=0;
+  const list=picIndex().get(L(picName));
+  if(list)for(const r of list)if(dateIso>=r.s&&dateIso<=r.e)total+=taskShare(r.t,picName,dateIso);
+  return total+getProjectHoursUsedForPIC(picName,dateIso);
+};
+try{getDailyTaskHoursForPIC=calc;}catch(_){}
+window.getDailyTaskHoursForPIC=calc;
+const prevInv=window.__invalidateWorkloadIndex;
+window.__invalidateWorkloadIndex=function(){window.__invalidateTaskShare();return typeof prevInv==='function'?prevInv.apply(this,arguments):undefined;};
+})();
+
+(function(){
+'use strict';
+const L=v=>String(v??'').trim().toLowerCase();
+const DAY=86400000;
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fmt=s=>{const p=String(s).split('-');return p.length===3?`${p[2]}-${MON[Number(p[1])-1]}`:s;};
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function cap(pic,d){try{return Math.max(0,Number(getDailyCapacityForPIC(pic,d))||0);}catch(_){return 1;}}
+function nextWorkDay(pic,from){
+  let d=new Date(from+'T00:00:00');
+  for(let i=0;i<60;i++){d=new Date(d.getTime()+DAY);const s=iso(d);if(cap(pic,s)>0)return s;}
+  return iso(new Date(new Date(from+'T00:00:00').getTime()+DAY));
+}
+function range(s,e){const out=[];if(s&&e&&s<=e)for(let d=new Date(s+'T00:00:00'),end=new Date(e+'T00:00:00');d<=end;d=new Date(d.getTime()+DAY))out.push(iso(d));return out;}
+function snapshotForm(){
+  const type=String(document.getElementById('timeoffType')?.value||'').trim();
+  const pic=String(document.getElementById('timeoffPIC')?.value||'').trim();
+  const dates=type==='Saturday Off'
+    ?[...document.querySelectorAll('input[name="satDates"]:checked')].map(c=>cleanDateStr(c.value)).filter(Boolean)
+    :range(cleanDateStr(document.getElementById('timeoffStartDate')?.value),cleanDateStr(document.getElementById('timeoffEndDate')?.value));
+  return {type,pic,dates};
+}
+function snapshotEdit(){
+  const type=String(document.getElementById('timeoffEditType')?.value||'').trim();
+  const pic=String(document.getElementById('timeoffEditPIC')?.value||'').trim();
+  const s=cleanDateStr(document.getElementById('timeoffEditStart')?.value);
+  const e=cleanDateStr(document.getElementById('timeoffEditEnd')?.value||s);
+  return {type,pic,dates:range(s,e)};
+}
+function findAffected(snap){
+  if(!snap.pic||!snap.dates.length||L(snap.type)==='over time')return [];
+  try{window.__invalidateTaskShare?.();window.__invalidateWorkloadIndex?.();}catch(_){}
+  const offDays=new Set(snap.dates.filter(d=>cap(snap.pic,d)<=0));
+  if(!offDays.size)return [];
+  const me=L(snap.pic);
+  return (Array.isArray(dailyTasks)?dailyTasks:[]).filter(t=>{
+    const s=cleanDateStr(t.start),p=cleanDateStr(t.plan);
+    if(!s||!p||s!==p||cleanDateStr(t.actual))return false;
+    if(!offDays.has(s))return false;
+    return taskPICs(t).some(x=>L(x)===me);
+  });
+}
+function ensureStyle(){
+  if(document.getElementById('hcResStyle'))return;
+  const st=document.createElement('style');st.id='hcResStyle';
+  st.textContent=`
+#hcResOverlay{position:fixed;inset:0;z-index:2147483600;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+#hcResBox{background:#fff;color:#0f172a;border-radius:14px;width:min(620px,100%);max-height:88vh;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,.3);font-family:Inter,Segoe UI,Arial,sans-serif}
+#hcResBox header{padding:16px 20px;background:linear-gradient(90deg,#0f172a,#312e81);color:#fff;border-radius:14px 14px 0 0;font-weight:700;font-size:15px}
+#hcResBox .hc-msg{padding:14px 20px 6px;font-size:13px;line-height:1.5}
+#hcResBox .hc-all{display:flex;gap:8px;align-items:center;padding:6px 20px 10px;font-size:12px;flex-wrap:wrap}
+#hcResBox .hc-list{overflow:auto;padding:0 20px;flex:1}
+#hcResBox table{width:100%;border-collapse:collapse;font-size:12px}
+#hcResBox th{text-align:left;color:#64748b;font-weight:600;padding:6px 4px;border-bottom:1px solid #e2e8f0;position:sticky;top:0;background:#fff}
+#hcResBox td{padding:6px 4px;border-bottom:1px solid #f1f5f9;vertical-align:middle}
+#hcResBox input[type=date]{border:1px solid #cbd5e1;border-radius:8px;padding:4px 6px;font-size:12px}
+#hcResBox .hc-bad{border-color:#dc2626!important;background:#fef2f2}
+#hcResBox footer{display:flex;justify-content:flex-end;gap:8px;padding:12px 20px;border-top:1px solid #e2e8f0}
+#hcResBox button{border-radius:8px;padding:7px 14px;font-size:13px;font-weight:600;cursor:pointer}
+#hcResBox .hc-cancel{background:#f1f5f9;color:#334155;border:1px solid #cbd5e1}
+#hcResBox .hc-ok{background:#4f46e5;color:#fff;border:1px solid #4f46e5}
+#hcResBox .hc-err{color:#dc2626;font-size:12px;padding:0 20px 6px}
+@media (prefers-color-scheme:dark){#hcResBox{background:#1e293b;color:#e2e8f0}#hcResBox th{background:#1e293b;color:#94a3b8}#hcResBox td{border-color:#334155}#hcResBox input[type=date]{background:#0f172a;color:#e2e8f0;border-color:#475569}}`;
+  document.head.appendChild(st);
+}
+function promptReschedule(pic,tasks){
+  return new Promise(resolve=>{
+    ensureStyle();
+    const groups={};tasks.forEach(t=>{const d=cleanDateStr(t.start);(groups[d]=groups[d]||[]).push(t);});
+    const days=Object.keys(groups).sort();
+    const msg=days.map(d=>`Ngày bạn đăng ký off <b>(${fmt(d)})</b> đang có <b>${groups[d].length}</b> task${groups[d].length>1?'s':''}`).join('<br>')+', vui lòng xác nhận Plan mới cho những task này.';
+    const rows=tasks.map((t,i)=>{
+      const d=cleanDateStr(t.start),nd=nextWorkDay(pic,d);
+      const name=[t.category,t.name].filter(Boolean).join(' · ')||'(No name)';
+      return `<tr><td>${esc(name)}${t.items?`<div style="color:#64748b;font-size:11px">${esc(t.items)}</div>`:''}</td><td>${fmt(d)}</td><td><input type="date" data-i="${i}" value="${nd}" aria-label="Plan mới cho ${esc(name)}"></td></tr>`;
+    }).join('');
+    const ov=document.createElement('div');ov.id='hcResOverlay';
+    ov.innerHTML=`<div id="hcResBox" role="dialog" aria-modal="true" aria-labelledby="hcResTitle">
+<header id="hcResTitle"><i class="fa-solid fa-calendar-xmark"></i> Dời task trùng ngày off</header>
+<div class="hc-msg">${msg}</div>
+<div class="hc-all"><label for="hcResAll">Áp dụng cùng 1 ngày cho tất cả:</label><input type="date" id="hcResAll"><button type="button" class="hc-cancel" id="hcResApply">Áp dụng</button></div>
+<div class="hc-list"><table><thead><tr><th>Task</th><th>Ngày cũ</th><th>Start / Plan mới</th></tr></thead><tbody>${rows}</tbody></table></div>
+<div class="hc-err" id="hcResErr" aria-live="polite"></div>
+<footer><button type="button" class="hc-cancel" id="hcResSkip">Giữ nguyên</button><button type="button" class="hc-ok" id="hcResOk">Xác nhận</button></footer></div>`;
+    document.body.appendChild(ov);
+    const inputs=[...ov.querySelectorAll('tbody input[type=date]')];
+    const err=ov.querySelector('#hcResErr');
+    ov.querySelector('#hcResApply').addEventListener('click',()=>{const v=ov.querySelector('#hcResAll').value;if(v)inputs.forEach(x=>{x.value=v;x.classList.remove('hc-bad');});});
+    const close=v=>{ov.remove();resolve(v);};
+    ov.querySelector('#hcResSkip').addEventListener('click',()=>close(null));
+    ov.querySelector('#hcResOk').addEventListener('click',()=>{
+      let ok=true;const out=[];
+      inputs.forEach(x=>{
+        const v=cleanDateStr(x.value);x.classList.remove('hc-bad');
+        if(!v||cap(pic,v)<=0){x.classList.add('hc-bad');ok=false;return;}
+        out.push({task:tasks[Number(x.dataset.i)],date:v});
+      });
+      if(!ok){err.textContent='Vui lòng chọn ngày hợp lệ (không trống, không phải Chủ nhật hoặc ngày off).';return;}
+      close(out);
+    });
+    setTimeout(()=>inputs[0]?.focus(),0);
+  });
+}
+async function applyMoves(moves){
+  let done=0;const fails=[];
+  for(const m of moves){
+    const t=m.task;
+    const backup={start:t.start,plan:t.plan,startDate:t.startDate,planDate:t.planDate};
+    t.start=m.date;t.plan=m.date;t.startDate=m.date;t.planDate=m.date;
+    try{await saveTaskRecordDirect(t);done++;}
+    catch(ex){Object.assign(t,backup);fails.push((t.name||'Task')+': '+(ex?.message||ex));console.error('Reschedule error:',ex);}
+  }
+  try{window.__invalidateTaskShare?.();window.__invalidateWorkloadIndex?.();}catch(_){}
+  try{renderWeeklyCalendar();}catch(_){}
+  try{applyGlobalFilters();}catch(_){}
+  if(fails.length)showAppNotification(`Đã dời ${done}/${moves.length} task. Lỗi: ${fails.join('; ')}`,'Reschedule');
+  else showAppNotification(`Đã cập nhật Start/Plan cho ${done} task.`);
+}
+function hasOffFor(snap){
+  return snap.dates.some(d=>(Array.isArray(timeoffOtList)?timeoffOtList:[]).some(o=>L(o.type)!=='over time'&&L(o.pic)===L(snap.pic)&&cleanDateStr(o.startDate)<=d&&d<=cleanDateStr(o.endDate||o.startDate)));
+}
+async function afterSave(snap){
+  if(!snap||!hasOffFor(snap))return;
+  const affected=findAffected(snap);
+  if(!affected.length)return;
+  const moves=await promptReschedule(snap.pic,affected);
+  if(moves&&moves.length)await applyMoves(moves);
+}
+function wrap(name,snapFn){
+  let f;try{f=eval(name);}catch(_){f=window[name];}
+  if(typeof f!=='function')return;
+  const w=async function(){
+    let snap=null;try{snap=snapFn();}catch(_){}
+    const r=await f.apply(this,arguments);
+    try{await afterSave(snap);}catch(ex){console.error('Off/task check error:',ex);}
+    return r;
+  };
+  try{eval(name+'=w');}catch(_){}
+  window[name]=w;
+}
+wrap('handleTimeoffOtSubmit',snapshotForm);
+wrap('saveTimeoffEdit',snapshotEdit);
 })();
 
 </script>
