@@ -3121,7 +3121,8 @@ function setupInlineRequiredValidation(){
                         const plan=parseImportDate(find(r,'plan','Plan','plan date','Plan Date','due date','Due Date'));
                         const actual=parseImportDate(find(r,'actual','Actual','actual date','Actual Date'));
                         const usageRaw=find(r,'usageTime','UsageTime','usage time','Usage Time','total usage time','Total Usage Time','hours','Hour');
-                        const importedScope=String(find(r,'scope','Scope')).trim();
+                        const importedNote=String(find(r,'note','Note','notes','Notes')).trim();
+                          const importedScope=String(find(r,'scope','Scope')).trim();
                         const cap=capacityData.find(c=>String(c.category||'').trim().toLowerCase()===category.toLowerCase()&&String(c.task||'').trim().toLowerCase()===name.toLowerCase()&&teamMatch(c,{}));
                         const suggestedScope=String(cap?.scope||'').trim();
                         const scope=normalizeWorkloadKey(name)==='other task' ? '' : (importedScope || suggestedScope);
@@ -3142,7 +3143,7 @@ function setupInlineRequiredValidation(){
                         const pics=importedPics;
                         const task={
                             id:`${Date.now()}-${i}-${Math.random().toString(36).slice(2,8)}`,
-                            category,name,items,scope,priority,pic,pics,start,plan,actual,
+                            category,name,items,scope,priority,pic,pics,start,plan,actual,note:importedNote,
                             startDate:start,planDate:plan,actualDate:actual,usageTime:usage,
                             createdBy:currentUser?.name||'',savedAt:new Date().toISOString()
                         };

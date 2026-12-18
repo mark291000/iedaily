@@ -8357,7 +8357,7 @@ patchLib();
                 start: cleanDateStr(r?.start_date), plan: cleanDateStr(r?.plan_date), actual: cleanDateStr(r?.actual_date),
                 startDate: cleanDateStr(r?.start_date), planDate: cleanDateStr(r?.plan_date), actualDate: cleanDateStr(r?.actual_date),
                 usageTime: Number(r?.usage_time || 0), discipline: r?.discipline || '', status: r?.status || '',
-                projectId: r?.project_id ?? '',
+                projectId: r?.project_id ?? '', note: String(r?.note ?? ''),
                 createdBy: creator?.name || r?.created_by || '', updatedBy: updater?.name || r?.updated_by || '',
                 createdById: r?.created_by ?? null, updatedById: r?.updated_by ?? null,
                 savedAt: r?.saved_at || r?.updated_at || '', createdAt: r?.created_at || '', updatedAt: r?.updated_at || ''
@@ -8755,6 +8755,7 @@ function setupInlineRequiredValidation(){
                 usage_time:Number.isFinite(usage) ? Math.max(0,usage) : 0,
                 discipline:row?.discipline||null,
                 status:row?.status||null,
+                note:String(row?.note||''),
                 project_id:projectId,
                 // These columns are nullable in public.tasks and must not receive
                 // the numeric public.users.id values used by this application.
@@ -10779,23 +10780,18 @@ function setupInlineRequiredValidation(){
             return String(v ?? '').replace(/\s+/g,' ').trim().toLowerCase();
         }
         function canEditTask(task) {
-            if (!task || !currentUser || currentUser.isReadOnly) return false;
+            if (!task || !currentUser) return false;
             const me = normalizeTaskPersonName(currentUser.name || currentUser.displayName || currentUser.username);
             const role = normalizeTaskPersonName(currentUser.role);
-            if (role === 'admin' || role === 'administrator' || role === 'app admin') return true;
-            if (role === 'team admin') {
-                const myTeam = normalizeTaskPersonName(currentUser.__base?.team || currentUser.team);
-                const taskTeam = normalizeTaskPersonName(task.team || window.activeTeamView || currentUser.team);
-                if (myTeam && taskTeam === myTeam) return true;
-            }
+            // Admin is allowed to edit/delete every task.
+            if (role === 'admin' || role === 'administrator') return true;
             const pics = taskPICs(task).map(normalizeTaskPersonName).filter(Boolean);
             const creator = normalizeTaskPersonName(task.createdBy || task.created_by);
             return !!me && (pics.includes(me) || creator === me);
         }
-        window.canEditTask = canEditTask;
         function assertCanEditTask(task) {
             if (canEditTask(task)) return true;
-            showAppNotification('Only the PIC, the task creator, the Team Admin of this team, or App Admin can edit or delete this task.', 'Permission denied');
+            showAppNotification('You can only edit or delete tasks where PIC is you. Admin can edit all tasks.', 'Permission denied');
             return false;
         }
 
@@ -10870,7 +10866,7 @@ function setupInlineRequiredValidation(){
             const filtered = (window.bomFilteredTasks || dailyTasks).filter(taskPassesBomTopFilters).slice().sort(compareByCreationTimeDesc);
 
             if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="13" class="py-6 text-center text-slate-400 italic">No tasks logged.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="14" class="py-6 text-center text-slate-400 italic">No tasks logged.</td></tr>`;
                 return;
             }
 
@@ -10902,6 +10898,7 @@ function setupInlineRequiredValidation(){
                     <td class="py-3 px-2 text-center font-bold text-indigo-600">${task.usageTime}h</td>
                     <td class="py-3 px-3 ${disciplineBadge}">${task.discipline || '-'}</td>
                     <td class="py-3 px-2 text-center"><span class="px-2 py-0.5 rounded text-[11px] font-bold ${statusBadge}">${task.status}</span></td>
+                    <td class="py-3 px-3 max-w-[220px] whitespace-normal text-slate-600" title="${escapeHtml(task.note || '')}">${escapeHtml(task.note || '-')}</td>
                     <td class="py-3 px-2 text-center">
                         ${canEditTask(task) ? `<button type="button" data-task-action="edit" data-task-id="${escapeHtml(String(task.id))}" class="task-action-btn text-slate-400 hover:text-indigo-600 mr-2" title="Edit task"><i class="fa-solid fa-pen-to-square pointer-events-none"></i></button><button type="button" data-task-action="delete" data-task-id="${escapeHtml(String(task.id))}" class="task-action-btn text-slate-400 hover:text-red-600" title="Delete task"><i class="fa-solid fa-trash pointer-events-none"></i></button>` : `<span class="text-slate-300" title="Only PIC or Admin can edit"><i class="fa-solid fa-lock"></i></span>`}
                     </td>
@@ -11018,7 +11015,8 @@ function setupInlineRequiredValidation(){
                         const plan=parseImportDate(find(r,'plan','Plan','plan date','Plan Date','due date','Due Date'));
                         const actual=parseImportDate(find(r,'actual','Actual','actual date','Actual Date'));
                         const usageRaw=find(r,'usageTime','UsageTime','usage time','Usage Time','total usage time','Total Usage Time','hours','Hour');
-                        const importedScope=String(find(r,'scope','Scope')).trim();
+                        const importedNote=String(find(r,'note','Note','notes','Notes')).trim();
+                          const importedScope=String(find(r,'scope','Scope')).trim();
                         const cap=capacityData.find(c=>String(c.category||'').trim().toLowerCase()===category.toLowerCase()&&String(c.task||'').trim().toLowerCase()===name.toLowerCase()&&teamMatch(c,{}));
                         const suggestedScope=String(cap?.scope||'').trim();
                         const scope=normalizeWorkloadKey(name)==='other task' ? '' : (importedScope || suggestedScope);
@@ -11039,7 +11037,7 @@ function setupInlineRequiredValidation(){
                         const pics=importedPics;
                         const task={
                             id:`${Date.now()}-${i}-${Math.random().toString(36).slice(2,8)}`,
-                            category,name,items,scope,priority,pic,pics,start,plan,actual,
+                            category,name,items,scope,priority,pic,pics,start,plan,actual,note:importedNote,
                             startDate:start,planDate:plan,actualDate:actual,usageTime:usage,
                             createdBy:currentUser?.name||'',savedAt:new Date().toISOString()
                         };
@@ -11236,6 +11234,7 @@ function setupInlineRequiredValidation(){
             const startDate = cleanDateStr(document.getElementById('taskStart').value);
             const planDate = cleanDateStr(document.getElementById('taskPlan').value);
             const actualDate = cleanDateStr(document.getElementById('taskActual').value);
+            const note = String(document.getElementById('taskNote')?.value || '').trim();
 
             const isOtherTask = normalizeWorkloadKey(taskName) === 'other task';
             if (!category || !taskName || !items || selectedPics.length === 0 || !priority || !isFinite(usageTime) || usageTime <= 0 || !startDate || !planDate || (!scope && !isOtherTask) || (scope && !CAPACITY_SCOPES.includes(scope))) {
@@ -11268,7 +11267,7 @@ function setupInlineRequiredValidation(){
                 let newTask = {
                     id: newId, category, name: taskName, items, scope, priority,
                     pic: selectedPics.join(', '), pics: selectedPics,
-                    start: startDate, plan: planDate, actual: actualDate,
+                    start: startDate, plan: planDate, actual: actualDate, note,
                     startDate, planDate, actualDate, usageTime,
                     createdBy: existingTask?.createdBy || currentUser?.name || '',
                     createdAt: existingTask?.createdAt || new Date().toISOString(),
@@ -11388,6 +11387,8 @@ function setupInlineRequiredValidation(){
             document.getElementById('taskStart').value = task.start;
             document.getElementById('taskPlan').value = task.plan;
             document.getElementById('taskActual').value = task.actual;
+            onTaskStartChange();
+            const taskNoteEl=document.getElementById('taskNote'); if(taskNoteEl) taskNoteEl.value=task.note||'';
             document.getElementById('taskUsageTime').value = task.usageTime;
             const taskScopeEl=document.getElementById('taskScope'); if(taskScopeEl){ taskScopeEl.value=task.scope || getDailyTaskScope(task) || ''; updateTaskScopeSuggestion(true); }
             document.getElementById('taskModal').classList.remove('opacity-0', 'pointer-events-none');
@@ -14474,7 +14475,7 @@ function setCalendarView(view) {
                 let sD = new Date(t.start);
                 let eD = new Date(t.actual || t.plan);
                 let diffDays = Math.max(1, Math.round((eD - sD) / (1000*60*60*24)) + 1);
-                let shareHours = typeof window.getTaskShareForPIC==='function' ? window.getTaskShareForPIC(t, userName, dateIso) : (Number(t.usageTime) || 0) / diffDays;
+                let shareHours = (Number(t.usageTime) || 0) / diffDays;
                 return { task: t, hours: shareHours };
             });
 

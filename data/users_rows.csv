@@ -110,3 +110,4 @@ id,name,password,role,team,status,show_in_reports
 111,Philip,9999,Admin,IE,Active,FALSE
 112,Danny,3423,Member,R&D,Active,TRUE
 113,Dexter,7564,Member,R&D,Active,TRUE
+114,Hank,4567,Member,Cover Drawing,Active,TRUE
