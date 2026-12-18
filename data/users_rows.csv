@@ -1,4 +1,4 @@
-﻿id,name,password,role,team,status,show_in_reports
+id,name,password,role,team,status,show_in_reports
 1,Anny,417,Admin,BOM C&S,Active,FALSE
 2,Muriel,7777,Member,BOM C&S,Active,TRUE
 3,Tonya,6868,Team Admin,BOM C&S,Active,TRUE
@@ -68,7 +68,7 @@
 67,Khoi,1590,Member,PE - Bedding/Component,Active,TRUE
 68,Quy,2141,Member,PE - Bedding/Component,Active,TRUE
 69,Samson,9303,Team Admin,PE,Active,TRUE
-70,Hank,0656,Member,PE,Active,TRUE
+70,Hank,8762,Member,PE,Active,TRUE
 71,Bill,7570,Member,PE,Active,TRUE
 72,CK,8915,Member,PE,Active,TRUE
 73,Peter,9808,Member,PE,Active,TRUE

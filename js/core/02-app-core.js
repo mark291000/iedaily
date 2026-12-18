@@ -463,7 +463,7 @@ patchLib();
                 start: cleanDateStr(r?.start_date), plan: cleanDateStr(r?.plan_date), actual: cleanDateStr(r?.actual_date),
                 startDate: cleanDateStr(r?.start_date), planDate: cleanDateStr(r?.plan_date), actualDate: cleanDateStr(r?.actual_date),
                 usageTime: Number(r?.usage_time || 0), discipline: r?.discipline || '', status: r?.status || '',
-                projectId: r?.project_id ?? '',
+                projectId: r?.project_id ?? '', note: String(r?.note ?? ''),
                 createdBy: creator?.name || r?.created_by || '', updatedBy: updater?.name || r?.updated_by || '',
                 createdById: r?.created_by ?? null, updatedById: r?.updated_by ?? null,
                 savedAt: r?.saved_at || r?.updated_at || '', createdAt: r?.created_at || '', updatedAt: r?.updated_at || ''
@@ -861,6 +861,7 @@ function setupInlineRequiredValidation(){
                 usage_time:Number.isFinite(usage) ? Math.max(0,usage) : 0,
                 discipline:row?.discipline||null,
                 status:row?.status||null,
+                note:String(row?.note||''),
                 project_id:projectId,
                 // These columns are nullable in public.tasks and must not receive
                 // the numeric public.users.id values used by this application.
@@ -2971,7 +2972,7 @@ function setupInlineRequiredValidation(){
             const filtered = (window.bomFilteredTasks || dailyTasks).filter(taskPassesBomTopFilters).slice().sort(compareByCreationTimeDesc);
 
             if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="13" class="py-6 text-center text-slate-400 italic">No tasks logged.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="14" class="py-6 text-center text-slate-400 italic">No tasks logged.</td></tr>`;
                 return;
             }
 
@@ -3003,6 +3004,7 @@ function setupInlineRequiredValidation(){
                     <td class="py-3 px-2 text-center font-bold text-indigo-600">${task.usageTime}h</td>
                     <td class="py-3 px-3 ${disciplineBadge}">${task.discipline || '-'}</td>
                     <td class="py-3 px-2 text-center"><span class="px-2 py-0.5 rounded text-[11px] font-bold ${statusBadge}">${task.status}</span></td>
+                    <td class="py-3 px-3 max-w-[220px] whitespace-normal text-slate-600" title="${escapeHtml(task.note || '')}">${escapeHtml(task.note || '-')}</td>
                     <td class="py-3 px-2 text-center">
                         ${canEditTask(task) ? `<button type="button" data-task-action="edit" data-task-id="${escapeHtml(String(task.id))}" class="task-action-btn text-slate-400 hover:text-indigo-600 mr-2" title="Edit task"><i class="fa-solid fa-pen-to-square pointer-events-none"></i></button><button type="button" data-task-action="delete" data-task-id="${escapeHtml(String(task.id))}" class="task-action-btn text-slate-400 hover:text-red-600" title="Delete task"><i class="fa-solid fa-trash pointer-events-none"></i></button>` : `<span class="text-slate-300" title="Only PIC or Admin can edit"><i class="fa-solid fa-lock"></i></span>`}
                     </td>
@@ -3027,7 +3029,7 @@ function setupInlineRequiredValidation(){
             }).slice().sort(compareByCreationTimeDesc);
 
             if (myTasks.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="12" class="py-6 text-center text-slate-400 italic">No tasks assigned to you.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="13" class="py-6 text-center text-slate-400 italic">No tasks assigned to you.</td></tr>`;
                 return;
             }
 
@@ -3055,6 +3057,7 @@ function setupInlineRequiredValidation(){
                     <td class="py-3 px-2 text-center font-bold text-indigo-600">${task.usageTime}h</td>
                     <td class="py-3 px-3 ${disciplineBadge}">${task.discipline || '-'}</td>
                     <td class="py-3 px-2 text-center"><span class="px-2 py-0.5 rounded text-[11px] font-bold ${statusBadge}">${task.status}</span></td>
+                    <td class="py-3 px-3 max-w-[220px] whitespace-normal text-slate-600" title="${escapeHtml(task.note || '')}">${escapeHtml(task.note || '-')}</td>
                     <td class="py-3 px-2 text-center">${canEditTask(task) ? `<button type="button" data-task-action="edit" data-task-id="${escapeHtml(String(task.id))}" class="task-action-btn text-slate-400 hover:text-indigo-600 mr-2" title="Edit task"><i class="fa-solid fa-pen-to-square pointer-events-none"></i></button><button type="button" data-task-action="delete" data-task-id="${escapeHtml(String(task.id))}" class="task-action-btn text-slate-400 hover:text-red-600" title="Delete task"><i class="fa-solid fa-trash pointer-events-none"></i></button>` : `<span class="text-slate-300"><i class="fa-solid fa-lock"></i></span>`}</td>
                 `;
                 tbody.appendChild(tr);
@@ -3336,6 +3339,7 @@ function setupInlineRequiredValidation(){
             const startDate = cleanDateStr(document.getElementById('taskStart').value);
             const planDate = cleanDateStr(document.getElementById('taskPlan').value);
             const actualDate = cleanDateStr(document.getElementById('taskActual').value);
+            const note = String(document.getElementById('taskNote')?.value || '').trim();
 
             const isOtherTask = normalizeWorkloadKey(taskName) === 'other task';
             if (!category || !taskName || !items || selectedPics.length === 0 || !priority || !isFinite(usageTime) || usageTime <= 0 || !startDate || !planDate || (!scope && !isOtherTask) || (scope && !CAPACITY_SCOPES.includes(scope))) {
@@ -3368,7 +3372,7 @@ function setupInlineRequiredValidation(){
                 let newTask = {
                     id: newId, category, name: taskName, items, scope, priority,
                     pic: selectedPics.join(', '), pics: selectedPics,
-                    start: startDate, plan: planDate, actual: actualDate,
+                    start: startDate, plan: planDate, actual: actualDate, note,
                     startDate, planDate, actualDate, usageTime,
                     createdBy: existingTask?.createdBy || currentUser?.name || '',
                     createdAt: existingTask?.createdAt || new Date().toISOString(),
@@ -3488,6 +3492,8 @@ function setupInlineRequiredValidation(){
             document.getElementById('taskStart').value = task.start;
             document.getElementById('taskPlan').value = task.plan;
             document.getElementById('taskActual').value = task.actual;
+            onTaskStartChange();
+            const taskNoteEl=document.getElementById('taskNote'); if(taskNoteEl) taskNoteEl.value=task.note||'';
             document.getElementById('taskUsageTime').value = task.usageTime;
             const taskScopeEl=document.getElementById('taskScope'); if(taskScopeEl){ taskScopeEl.value=task.scope || getDailyTaskScope(task) || ''; updateTaskScopeSuggestion(true); }
             document.getElementById('taskModal').classList.remove('opacity-0', 'pointer-events-none');
