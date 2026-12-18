@@ -3057,8 +3057,8 @@ function setupInlineRequiredValidation(){
                     <td class="py-3 px-2 text-center font-bold text-indigo-600">${task.usageTime}h</td>
                     <td class="py-3 px-3 ${disciplineBadge}">${task.discipline || '-'}</td>
                     <td class="py-3 px-2 text-center"><span class="px-2 py-0.5 rounded text-[11px] font-bold ${statusBadge}">${task.status}</span></td>
-                    <td class="py-3 px-3 max-w-[220px] whitespace-normal text-slate-600" title="${escapeHtml(task.note || '')}">${escapeHtml(task.note || '-')}</td>
-                    <td class="py-3 px-2 text-center">${canEditTask(task) ? `<button type="button" data-task-action="edit" data-task-id="${escapeHtml(String(task.id))}" class="task-action-btn text-slate-400 hover:text-indigo-600 mr-2" title="Edit task"><i class="fa-solid fa-pen-to-square pointer-events-none"></i></button><button type="button" data-task-action="delete" data-task-id="${escapeHtml(String(task.id))}" class="task-action-btn text-slate-400 hover:text-red-600" title="Delete task"><i class="fa-solid fa-trash pointer-events-none"></i></button>` : `<span class="text-slate-300"><i class="fa-solid fa-lock"></i></span>`}</td>
+                    <td class="task-note-column py-3 px-3 max-w-[220px] whitespace-normal text-slate-600 align-top" title="${escapeHtml(task.note || '')}">${escapeHtml(task.note || '-')}</td>
+                    <td class="task-action-column py-3 px-2 text-center align-middle">${canEditTask(task) ? `<button type="button" data-task-action="edit" data-task-id="${escapeHtml(String(task.id))}" class="task-action-btn text-slate-400 hover:text-indigo-600 mr-2" title="Edit task"><i class="fa-solid fa-pen-to-square pointer-events-none"></i></button><button type="button" data-task-action="delete" data-task-id="${escapeHtml(String(task.id))}" class="task-action-btn text-slate-400 hover:text-red-600" title="Delete task"><i class="fa-solid fa-trash pointer-events-none"></i></button>` : `<span class="text-slate-300"><i class="fa-solid fa-lock"></i></span>`}</td>
                 `;
                 tbody.appendChild(tr);
                 applyExpandedRowState(tr, rowKey);

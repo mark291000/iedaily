@@ -7304,7 +7304,7 @@ body.report-exporting .tab-content>.bom-page-filter::before{display:none!importa
 
                 <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
                     <div class="overflow-x-auto custom-scrollbar" style="max-height: calc(100vh - 220px);">
-                        <table class="w-full text-left text-xs text-slate-700 border-collapse whitespace-nowrap" id="table-my-tasks">
+                        <table class="w-full text-left text-xs text-slate-700 border-collapse whitespace-nowrap" id="table-my-tasks" style="table-layout:fixed;width:100%"><colgroup><col><col><col><col><col><col><col><col><col><col><col><col style="width:220px"><col style="width:76px"></colgroup>
                             <thead class="bg-slate-100 font-bold uppercase border-b border-slate-200"><tr>
 <th class="py-3 px-3">Category <i class="fa-solid fa-filter text-slate-400 excel-filter-btn" onclick="openAdvancedFilter('table-my-tasks', 0)"></i></th>
 <th class="py-3 px-3 task-name-cell">Task Name <i class="fa-solid fa-filter text-slate-400 excel-filter-btn" onclick="openAdvancedFilter('table-my-tasks', 1)"></i></th>
@@ -10926,7 +10926,7 @@ function setupInlineRequiredValidation(){
             }).slice().sort(compareByCreationTimeDesc);
 
             if (myTasks.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="12" class="py-6 text-center text-slate-400 italic">No tasks assigned to you.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="13" class="py-6 text-center text-slate-400 italic">No tasks assigned to you.</td></tr>`;
                 return;
             }
 
@@ -10954,7 +10954,8 @@ function setupInlineRequiredValidation(){
                     <td class="py-3 px-2 text-center font-bold text-indigo-600">${task.usageTime}h</td>
                     <td class="py-3 px-3 ${disciplineBadge}">${task.discipline || '-'}</td>
                     <td class="py-3 px-2 text-center"><span class="px-2 py-0.5 rounded text-[11px] font-bold ${statusBadge}">${task.status}</span></td>
-                    <td class="py-3 px-2 text-center">${canEditTask(task) ? `<button type="button" data-task-action="edit" data-task-id="${escapeHtml(String(task.id))}" class="task-action-btn text-slate-400 hover:text-indigo-600 mr-2" title="Edit task"><i class="fa-solid fa-pen-to-square pointer-events-none"></i></button><button type="button" data-task-action="delete" data-task-id="${escapeHtml(String(task.id))}" class="task-action-btn text-slate-400 hover:text-red-600" title="Delete task"><i class="fa-solid fa-trash pointer-events-none"></i></button>` : `<span class="text-slate-300"><i class="fa-solid fa-lock"></i></span>`}</td>
+                    <td class="task-note-column py-3 px-3 max-w-[220px] whitespace-normal text-slate-600 align-top" title="${escapeHtml(task.note || '')}">${escapeHtml(task.note || '-')}</td>
+                    <td class="task-action-column py-3 px-2 text-center align-middle">${canEditTask(task) ? `<button type="button" data-task-action="edit" data-task-id="${escapeHtml(String(task.id))}" class="task-action-btn text-slate-400 hover:text-indigo-600 mr-2" title="Edit task"><i class="fa-solid fa-pen-to-square pointer-events-none"></i></button><button type="button" data-task-action="delete" data-task-id="${escapeHtml(String(task.id))}" class="task-action-btn text-slate-400 hover:text-red-600" title="Delete task"><i class="fa-solid fa-trash pointer-events-none"></i></button>` : `<span class="text-slate-300"><i class="fa-solid fa-lock"></i></span>`}</td>
                 `;
                 tbody.appendChild(tr);
                 applyExpandedRowState(tr, rowKey);
